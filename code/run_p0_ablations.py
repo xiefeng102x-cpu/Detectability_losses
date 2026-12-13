@@ -14,8 +14,9 @@ os.environ['OPENBLAS_NUM_THREADS'] = '1'
 os.environ['OMP_NUM_THREADS'] = '1'
 os.environ['MKL_NUM_THREADS'] = '1'
 
-PRED = Path(r'd:\Project\Python\Blackdoor\paper22\track1_circuit_budget_assurance\revision_predictive_20261212')
-OUT_DIR = Path(r'd:\Project\Python\Blackdoor\paper22\track1_circuit_budget_assurance\revision_p0_20261213')
+ROOT = Path(__file__).resolve().parents[1]
+PRED = ROOT
+OUT_DIR = ROOT / 'results_p0'
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(PRED / 'code'))

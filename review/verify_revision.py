@@ -5,6 +5,9 @@ import numpy as np,pandas as pd
 R=Path(__file__).resolve().parents[1]
 D=R/'review'
 P=R/'author_revision' if (R/'author_revision').exists() else R
+if not (P/'supplement.tex').exists() or not (P/'main.tex').exists():
+    print('Skipping TeX table cross-check (manuscript TeX files are excluded in the code-only repository).')
+    raise SystemExit(0)
 s=(P/'supplement.tex').read_text(encoding='utf8')
 m=(P/'main.tex').read_text(encoding='utf8')
 rows=[]

@@ -11,8 +11,8 @@ from matplotlib.lines import Line2D
 import numpy as np
 import pandas as pd
 
-SRC = Path(r'd:\Project\Python\Blackdoor\paper22\track1_circuit_budget_assurance\revision_predictive_20261212')
-OUT_DIR = Path(r'd:\Project\Python\Blackdoor\paper22\track1_circuit_budget_assurance\revision_nature_20261213\figures')
+SRC = Path(__file__).resolve().parents[1]
+OUT_DIR = SRC / 'figures'
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(SRC / 'code'))

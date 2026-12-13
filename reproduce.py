@@ -16,11 +16,17 @@ def main():
     p.add_argument('mode',choices=['report','replay','fresh','verify'])
     args=p.parse_args()
     if args.mode=='verify':
+        checked,skipped=0,0
         for line in (root/'SHA256SUMS.txt').read_text(encoding='utf8').splitlines():
             digest,filename=line.split('  ',1)
-            if hashlib.sha256((root/filename).read_bytes()).hexdigest()!=digest:
+            path=root/filename
+            if not path.exists() and filename.endswith(('.tex','.bib','style.tex')):
+                skipped+=1
+                continue
+            if hashlib.sha256(path.read_bytes()).hexdigest()!=digest:
                 raise ValueError(filename)
-        print('All listed file hashes match.')
+            checked+=1
+        print(f'Verified {checked} archive file hashes ({skipped} manuscript TeX/Bib files excluded in code-only repo).')
         return
     base=root
     if args.mode!='report':
