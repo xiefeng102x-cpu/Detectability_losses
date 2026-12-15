@@ -1,5 +1,5 @@
-"""P0 ablation: stronger adaptive baselines & valid pilot combination at T=72,000.
-Strictly read-only against revision_predictive_20261212/.
+﻿"""P0 ablation: stronger adaptive baselines & valid pilot combination at T=72,000.
+Reads frozen parameters and writes to work/p0_replay.
 """
 from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
@@ -14,9 +14,8 @@ os.environ['OPENBLAS_NUM_THREADS'] = '1'
 os.environ['OMP_NUM_THREADS'] = '1'
 os.environ['MKL_NUM_THREADS'] = '1'
 
-ROOT = Path(__file__).resolve().parents[1]
-PRED = ROOT
-OUT_DIR = ROOT / 'results_p0'
+PRED = Path(__file__).resolve().parents[1]
+OUT_DIR = PRED / 'work' / 'p0_replay'
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(PRED / 'code'))
@@ -26,7 +25,7 @@ from prospective import FITS, CASES, FEATURES, N0, B, EPS, fit_model, alternativ
 
 N_CONF = 80       # T = 2 * (40 + 80) * 300 = 72,000
 M_TOT = N0 + N_CONF
-N_PERM = 999      # Higher p-value resolution for primary validation endpoint
+N_PERM = 999      # Exploratory comparisons only
 
 
 def pval_arr(values):
@@ -78,7 +77,7 @@ def oracle_pick(state_all, fg, names, hits):
     return k_star, s_star
 
 
-def run_seed(job):
+def run_seed(job, *, null_only=False):
     cohort, seed = job
     t0 = time.perf_counter()
     stress = (cohort == 'stress')
@@ -92,7 +91,7 @@ def run_seed(job):
     out_rows = []
     # For test & dev: dev uses [0,2,4], test uses [1,3,5]; run clean + 5 alt cases
     edges = [0, 2, 4] if cohort == 'dev' else [1, 3, 5]
-    run_cases = ['clean', 'weak', 'middle', 'strong', 'phase', 'angle']
+    run_cases = ['clean'] if null_only else ['clean', 'weak', 'middle', 'strong', 'phase', 'angle']
 
     for left in edges:
         for ci, case in enumerate(run_cases):
@@ -106,10 +105,10 @@ def run_seed(job):
                 k_orc, s_orc = oracle_pick(st_orc, fg, names, hits)
             basis_orc = next(g for g in fg if k_orc in g[1])
 
-            for rep in range(6):
+            for rep in range(60 if null_only else 6):
                 key = [seed, left, ci, rep]
                 def stream(tag):
-                    return np.random.default_rng([80521] + key + [tag])
+                    return np.random.default_rng([80522 if null_only else 80521] + key + [tag])
 
                 z = new_inputs(stream(0), M_TOT)
                 state = np.vstack([z @ u.T, z @ v.T])

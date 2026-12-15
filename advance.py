@@ -34,6 +34,8 @@ def main():
     run(base,'forecast_report')
     run(base,'forecast_figures')
     run(base,'robustness')
+    if (base/'review'/'selection_report.py').exists():
+        subprocess.run([sys.executable,'-B',str(base/'review'/'selection_report.py')],check=True,env=env,cwd=base)
     if mode!='report':
         files=list((root/'study').glob('*.csv'))+[root/'study'/'frozen.json']
         mismatch=[f.name for f in files if f.read_bytes()!=(base/'study'/f.name).read_bytes()]
