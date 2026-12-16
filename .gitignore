@@ -11,3 +11,5 @@ work/
 *.out
 *.toc
 *.synctex.gz
+
+pilot_risk_validation/pilots/

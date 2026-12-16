@@ -14,7 +14,8 @@ Code, frozen models, measurement schedules, trial ledgers, and exploratory P0 ab
 | `study/` | Frozen 56-circuit six-qubit development/validation study (`16` dev, `20` internal held-out, `20` joint-transfer), `frozen.json`, and contrast/asymmetric ledgers. |
 | `results_p0/` | Exploratory post-primary ablation results at `T = 72,000` with 999 randomisations (`p0_summary.csv`, `p0_trials_dev_test.csv`, documented in Section S13). |
 | `tables/` | Summary CSV and LaTeX tables generated from the recorded ledgers. |
-| `figures/` | Publication-ready vector PDF figures (`contrast.pdf`, `matching.pdf`, `allocation.pdf`, `forecast.pdf`, `breakeven.pdf`). |
+| `figures/` | Publication-ready vector PDF figures (`contrast.pdf`, `matching.pdf`, `allocation.pdf`, `forecast.pdf`, `breakeven.pdf`, `risk_and_detection.pdf`). |
+| `pilot_risk_validation/` | Prospective structural-invariance risk validation across 72 new six-qubit circuits (40 CX-chain trained classifiers + 32 CZ-ladder random circuits; documented in Section S15). |
 | `PLAN.md` | Local analysis plan created before running held-out simulations (no external preregistration). |
 
 ## Reproduction
@@ -42,3 +43,4 @@ Note: adjust the `PRED` / `OUT_DIR` path variables at the top of `code/run_p0_ab
 2. **Outcome reuse vs. schedule design:** Reusing compatible shots on identical multinomial draws raises detection by +0.317 (6q) and +0.319 (8q) across all fitted circuits.
 3. **Readout drift attribution:** XOR cross-calibration with independent zero-state calibration strings reduces drift-induced false alarms from 93.9% to 5.6% at 32,000 preparations (and randomized bit-mask twirling restores asymmetric readout false alarms from 69.6% to 4.0%).
 4. **Forecast vs. action:** On 20 internal held-out six-qubit circuits at 72,000 preparations, pilot forecasts lower the Brier score from 0.245 to 0.161, yet adaptive concentration trails the full-budget fixed quadratic test (59.5% vs. 71.2%; 20/20 circuits). Stronger adaptive variants (`adapt_fq`, `soft_quad`, Fisher combinations) also trail `full_quad`, while oracle coordinate selection reaches 98.5%.
+5. **Prospective invariance-risk validation:** Across 72 new six-qubit circuits, a pre-specified structural-risk score flags invariant pilot selections (AUROC 0.818 on CX chains, 0.831 on CZ ladders) and identifies where switching to quadratic confirmation helps most (+14.33 pp and +12.22 pp interaction gains), while still trailing the full-budget quadratic test (74.10% vs. 85.85% on CX chains; 71.61% vs. 80.96% on CZ ladders).
