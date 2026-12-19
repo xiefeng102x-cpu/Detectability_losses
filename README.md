@@ -1,48 +1,52 @@
-# Detectability losses & full-basis readout in finite-budget quantum circuit testing
+# Separating readout and basis choice in finite-budget quantum circuit testing
 
-Code, circuit parameters, measurement schedules, rank ledgers, and verification scripts accompanying:
+This archive contains the data, simulation code, paired statistical analyses, figure generators and numerical tables for the article and its supplement. All outcomes are simulated. This archive is self-contained for the reported statistical analyses. Simulation replay begins with the supplied circuit angles. It does not retrain the classifiers.
 
-> **Testing quantum circuits with the full readout of one basis**  
-> *(and earlier Track 1 multi-stage detectability-loss archives)*  
-> Zhihai Xie, Shibin Zhang, Chen Li, Mian Ren, and Min Yang
+## Running the checks
 
-## Repository structure
+Extract the archive into a short path and keep a pristine copy. Use 64-bit CPython 3.13.2 with the versions in requirements.txt. The version pins describe the tested Windows environment. Install those dependencies in an isolated environment. No network requests or credentials are needed for any analysis after installation.
 
-| Path | Contents |
+~~~text
+python -m pip install -r requirements.txt
+python -B replay.py verify
+python -B replay.py results
+python -B replay.py operators
+python -B replay.py shots 2
+python -B replay.py shots
+~~~
+
+- verify checks the SHA-256 values of the original files. Run this first. Changes to line endings, figure metadata and numerical libraries can affect hashes.
+- results regenerates all CSV summaries, the 16 LaTeX table fragments and three vector figures. It uses the saved records and replaces corresponding files in results/. It takes a few minutes. Compare generated TeX and plots with the tables and figures in the separate LaTeX archive. Embedded font and PDF metadata may differ across environments.
+- operators reconstructs all matrices and checks the signal summaries on the 256-input diagnostic. The structural.py step of results independently checks all 5,443,200 invariant labels by propagating Pauli operators.
+- shots 2 runs the first chain and ladder. Omitting the number replays all 192 references. This CPU-intensive option can take considerably longer than results. MEASUREMENT_WORKERS sets the process count, six by default. Numerical libraries use one thread per process. Use standard Python without optimisation so that assertions remain active.
+- shots reconstructs the original paired input streams, the first 40 broad inputs, both pilot choices, warning flags, conditional confirmation counts and ranks. It verifies 86,400 choices, 190,080 confirmation records, the broad and random full-sample and suffix statistics and 63,360 fixed-schedule comparisons. The matched bitstrings in this simulation are conditional draws from the known Born distribution, generated with the same selected parity counts. No observed device records were used.
+- The auxiliary 17,200-continuation null diagnostic and the ring development sample enter the analysis as archived ranks and scores. Their summaries are checked separately. The measurement replay covers the evaluation design, not new training, development or hardware measurements.
+
+## Data map
+
+All computational inputs are in records/. An ID identifies a trial within a circuit. Family prefixes 281700 and 281900 start the 96 chain and 96 ladder seeds. Trial case 0 is unchanged. Cases 1 to 5 are defined in Section S1. There are three continuations per changed pilot, one per unchanged pilot. The field draw is zero-based. Ranks are integers from 1 to 1000. A rank up to 50 rejects.
+
+| Files | Role |
 |---|---|
-| `one_basis_readout/` | Simulation, conditional joint-readout reconstruction, Qiskit verification, unstandardised 64-cell histogram (`H63`), input-cancellation, fixed/dual-basis (`ZZZZZZ`, `XXXXYY`, `Dual`), and mixture-sensitivity scripts & CSV ledgers for *Testing quantum circuits with the full readout of one basis* (192 six-qubit circuits at 72,000 preparations). |
-| `code/` | Simulation, measurement scheduling, analysis, figure generation (`fix_figures.py`), and exploratory P0 ablation (`run_p0_ablations.py`) scripts. |
-| `data/` | Fitted circuit parameters, deterministic covering arrays, derandomized schedules, and exploratory trial CSVs. |
-| `study/` | Frozen 56-circuit six-qubit development/validation study (`16` dev, `20` internal held-out, `20` joint-transfer), `frozen.json`, and contrast/asymmetric ledgers. |
-| `results_p0/` | Exploratory post-primary ablation results at `T = 72,000` with 999 randomisations (`p0_summary.csv`, `p0_trials_dev_test.csv`, documented in Section S13). |
-| `tables/` | Summary CSV and LaTeX tables generated from the recorded ledgers. |
-| `figures/` | Publication-ready vector PDF figures (`same.pdf`, `choice.pdf`, `contrast.pdf`, `matching.pdf`, `allocation.pdf`, `forecast.pdf`, `breakeven.pdf`, `risk_and_detection.pdf`). |
-| `pilot_risk_validation/` | Prospective structural-invariance risk validation across 72 new six-qubit circuits (40 CX-chain trained classifiers + 32 CZ-ladder random circuits; documented in Section S15). |
-| `PLAN.md` | Local analysis plan created before running held-out simulations (no external preregistration). |
+| parameters/ | Circuit rotation angles, reshaped to layer, site and two rotation axes |
+| paths/ | Trial ID, seed, edge, case, repetition, continuation, pilot length, selected index, sign, warning, setting choices, ranks and digests. F is directional. Q is residual and Q120 full-sample broad testing of 153 coordinates. first_J21 and first_J63 use the first setting. energy_J21 and energy_J63 use the largest pilot score. y labels an invariant selected parity after selection |
+| matched/ | Join by id, m, draw for the quadratic single-term J1 and basis_blind |
+| controls/ | Same keys. m=0 uses all inputs. wide is 763-term broad testing and rand63 holds the random-setting ranks. The same random setting is used across the trial |
+| schedules/ | Join by id and draw. Z and X2 are fixed ZZZZZZ and XXXXYY. dual is the full two-basis test. hist is the squared distance on the random-setting counts |
+| dual/ | Matched D21 and D63 ranks with 21 or 63 terms per basis. Each basis uses 150 shots per input and arm |
+| signals/ | Per-circuit arrays. rows columns are case, m, H63 rank, U21 rank and J63 rank in paths order. eff columns are edge, case, basis, responsive count, low and high summed squared means, low and high summed mean squares, low and high mask counts |
+| support.csv | Structural rank and invariant masks in increasing weight then site order. A 1 in mask indicates invariance |
+| dev_scores.csv, cutoffs.json, diagnostic.csv | Calibration inputs for the auxiliary switch and the separate diagnostic ranks |
 
-## Reproduction
+## Figure and table map
 
-Tested environment: CPython 3.13.2, Windows, NumPy 2.3.2, SciPy 1.16.1, Numba 0.62.1, Qiskit 2.3.1, TeX Live 2025.
+- Main Fig. 1 draws the analytic examples in Section 2. The curves are 1 and cos(theta), then minus two times sin(x_0). The counts are the coefficients of (1+z)^5. There are no additional trials. Fig. 2 uses rates.csv, contrasts.csv and dual_readout.csv. Fig. 3 uses mixture.csv and curves.csv. Its two thresholds use unrounded paired estimates in thresholds.csv. Table 1 uses contrasts.csv. G is J63 minus Rm, L is R0 minus Rm and their net is J63 minus R0. Each contrast uses unrounded inputs. The other two differences compare with Dual.
+- Tables S1 and S2 use rates.csv. S3 through S6 use support.csv, strata.csv, conditional.csv and newenergy.csv. High count in S6 is the fraction of responsive masks above weight two. Ratio divides the mean of the squared input-averaged contrast per responsive high-order mask by its low-order counterpart.
+- S7 through S9 use contrasts.csv, newhist.csv and dual_readout.csv. In dual_readout, case −1 denotes all changes with equal weights and 0 denotes null comparisons. dual_empirical.csv gives a sensitivity analysis calibrated on the same null trials.
+- S10 through S13 use contrasts.csv, rates.csv and upper.csv. historical.csv is the labelled split-half calculation. S14 uses mixture.csv and S15 uses menus.csv. The auxiliary reversals use switch.csv. sites.csv distinguishes the comparisons included in the site-weighting check.
 
-```bash
-pip install -r requirements.txt
-python -B reproduce.py verify
-python -B reproduce.py report
-python -B advance.py report
-```
+## Reproducibility and interpretation
 
-To reproduce the exploratory post-primary ablation in Table 4 / Section S13 (`p0_summary.csv`), run:
+The main circuit bootstrap uses the seeds [181227,1] and [181227,2], retaining all correlated records together. For each paired resample the mixture curves use the four other changes with equal weights. The crossing file records the fraction of resamples with an increasing crossing in the unit interval. The reported CX crossings at 20 pairs exist in every resample. The Dual nested comparison uses [20261219,281700] and [20261219,281900]. The exploratory historical calculation uses [177,281700] and [177,281900]. Each analysis uses 100,000 resamples. Multiple comparison limits are specific to their declared families. Where several generic quantiles are exported for a contrast, use the multiplicity group specified in the supplement. Empirical size matching changes the weight on tied boundary ranks. It is a sensitivity analysis, not external calibration.
 
-```bash
-python -B code/run_p0_ablations.py
-```
-
-Note: adjust the `PRED` / `OUT_DIR` path variables at the top of `code/run_p0_ablations.py` and `code/fix_figures.py` if running outside the original local workspace directory.
-
-## Key findings
-
-1. **Common contrast hierarchy:** $1 \ge J_Q \ge J_{\mathrm{ideal}} \ge J_{\mathrm{recorded}} \ge J_U \ge J_f \ge 0$ separates basis blind spots from low-order summary losses.
-2. **Outcome reuse vs. schedule design:** Reusing compatible shots on identical multinomial draws raises detection by +0.317 (6q) and +0.319 (8q) across all fitted circuits.
-3. **Readout drift attribution:** XOR cross-calibration with independent zero-state calibration strings reduces drift-induced false alarms from 93.9% to 5.6% at 32,000 preparations (and randomized bit-mask twirling restores asymmetric readout false alarms from 69.6% to 4.0%).
-4. **Forecast vs. action:** On 20 internal held-out six-qubit circuits at 72,000 preparations, pilot forecasts lower the Brier score from 0.245 to 0.161, yet adaptive concentration trails the full-budget fixed quadratic test (59.5% vs. 71.2%; 20/20 circuits). Stronger adaptive variants (`adapt_fq`, `soft_quad`, Fisher combinations) also trail `full_quad`, while oracle coordinate selection reaches 98.5%.
-5. **Prospective invariance-risk validation:** Across 72 new six-qubit circuits, a pre-specified structural-risk score flags invariant pilot selections (AUROC 0.818 on CX chains, 0.831 on CZ ladders) and identifies where switching to quadratic confirmation helps most (+14.33 pp and +12.22 pp interaction gains), while still trailing the full-budget quadratic test (74.10% vs. 85.85% on CX chains; 71.61% vs. 80.96% on CZ ladders).
+Use the same circuit set when comparing methods. Neither the post hoc mixture analysis nor the additional fixed-basis controls constitute validation in another circuit population.

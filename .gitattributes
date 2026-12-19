@@ -1,15 +1,1 @@
-* text=auto
-*.py text eol=lf
-*.md text eol=lf
-*.txt text eol=lf
-*.tex text eol=lf
-.gitignore text eol=lf
-.gitattributes text eol=lf
-PLAN.md -text
-study/** -text
-data/** -text
-results_p0/** -text
-review/*.csv -text
-tables/*.csv -text
-*.pdf binary
-*.npz binary
+* -text
