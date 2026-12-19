@@ -1,20 +1,22 @@
-# Detectability losses in finite-budget quantum circuit testing
+# Detectability losses & full-basis readout in finite-budget quantum circuit testing
 
-Code, frozen models, measurement schedules, trial ledgers, and exploratory P0 ablations accompanying:
+Code, circuit parameters, measurement schedules, rank ledgers, and verification scripts accompanying:
 
-> **Detectability losses in finite-budget quantum circuit testing**  
+> **Testing quantum circuits with the full readout of one basis**  
+> *(and earlier Track 1 multi-stage detectability-loss archives)*  
 > Zhihai Xie, Shibin Zhang, Chen Li, Mian Ren, and Min Yang
 
 ## Repository structure
 
 | Path | Contents |
 |---|---|
+| `one_basis_readout/` | Simulation, conditional joint-readout reconstruction, Qiskit verification, unstandardised 64-cell histogram (`H63`), input-cancellation, fixed/dual-basis (`ZZZZZZ`, `XXXXYY`, `Dual`), and mixture-sensitivity scripts & CSV ledgers for *Testing quantum circuits with the full readout of one basis* (192 six-qubit circuits at 72,000 preparations). |
 | `code/` | Simulation, measurement scheduling, analysis, figure generation (`fix_figures.py`), and exploratory P0 ablation (`run_p0_ablations.py`) scripts. |
 | `data/` | Fitted circuit parameters, deterministic covering arrays, derandomized schedules, and exploratory trial CSVs. |
 | `study/` | Frozen 56-circuit six-qubit development/validation study (`16` dev, `20` internal held-out, `20` joint-transfer), `frozen.json`, and contrast/asymmetric ledgers. |
 | `results_p0/` | Exploratory post-primary ablation results at `T = 72,000` with 999 randomisations (`p0_summary.csv`, `p0_trials_dev_test.csv`, documented in Section S13). |
 | `tables/` | Summary CSV and LaTeX tables generated from the recorded ledgers. |
-| `figures/` | Publication-ready vector PDF figures (`contrast.pdf`, `matching.pdf`, `allocation.pdf`, `forecast.pdf`, `breakeven.pdf`, `risk_and_detection.pdf`). |
+| `figures/` | Publication-ready vector PDF figures (`same.pdf`, `choice.pdf`, `contrast.pdf`, `matching.pdf`, `allocation.pdf`, `forecast.pdf`, `breakeven.pdf`, `risk_and_detection.pdf`). |
 | `pilot_risk_validation/` | Prospective structural-invariance risk validation across 72 new six-qubit circuits (40 CX-chain trained classifiers + 32 CZ-ladder random circuits; documented in Section S15). |
 | `PLAN.md` | Local analysis plan created before running held-out simulations (no external preregistration). |
 

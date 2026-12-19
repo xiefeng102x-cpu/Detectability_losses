@@ -1,0 +1,11 @@
+family,action,strict,ordered,tie20,tie40
+chain,F,91,91,0,2
+chain,energy_J21,3,63,2,0
+chain,energy_J63,0,63,0,0
+chain,first_J21,2,64,2,0
+chain,first_J63,0,62,0,0
+ladder,F,91,91,0,2
+ladder,energy_J21,3,66,1,0
+ladder,energy_J63,0,60,1,0
+ladder,first_J21,3,58,2,0
+ladder,first_J63,1,57,0,0
