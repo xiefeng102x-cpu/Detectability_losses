@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+title: "Separating readout and basis choice in finite-budget quantum circuit testing"
+message: "If you use this software or dataset, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Xie
+    given-names: Zhihai
+    email: xiezhihai@sptc.edu.cn
+  - family-names: Zhang
+    given-names: Shibin
+  - family-names: Li
+    given-names: Chen
+  - family-names: Ren
+    given-names: Mian
+  - family-names: Yang
+    given-names: Min
+repository-code: "https://github.com/xiefeng102x-cpu/Detectability_losses"
+license: MIT
+keywords:
+  - quantum circuit testing
+  - Pauli measurements
+  - statistical power
+  - two-sample testing

@@ -212,6 +212,8 @@ def print_report(rows, label: str) -> None:
         sub_n = [r for r in rows if r[0] == fam and r[3] == 0]
         sub_a = [r for r in rows if r[0] == fam and r[3] > 0]
         for grp, sub in (("Null (U0a vs U0b)", sub_n), ("Changed (U0a vs U1)", sub_a)):
+            if not sub:
+                continue
             rates = [np.mean([r[idx] <= 50 for r in sub]) * 100.0 for idx in (4, 5, 6, 7, 8)]
             print(f"  {fam:6s} {grp:20s}: D6={rates[0]:5.1f}%, D21={rates[1]:5.1f}%, D63={rates[2]:5.1f}%, HD63={rates[3]:5.1f}%, D63_xi={rates[4]:5.1f}%")
 
@@ -278,6 +280,63 @@ def audit_transpiled_parity(t_qcs: list[QuantumCircuit], metas: list[tuple]) -> 
         print(f"  {arm:8s}: depth=[{min(depths)}, {max(depths)}], 2q_gates=[{min(n2qs)}, {max(n2qs)}]")
 
 
+def replay_npz_table_s21() -> None:
+    """Offline-reconstruct Table S21 from archived ibm_fez .npz count files."""
+    batches = [
+        ("qpu_ibm_fez_20261220_165549.npz", ("chain", "ladder"), 0, 2, 60, 150, (3, 4, 5)),
+        ("qpu_ibm_fez_20261220_170436.npz", ("chain",), 2, 4, 60, 150, (3, 4, 5)),
+        ("qpu_ibm_fez_20261220_170952.npz", ("ladder",), 0, 4, 60, 150, (3, 4, 5)),
+    ]
+    all_rows = []
+    for fname, fams, off, n_circ, n_in, shots, cases in batches:
+        d = np.load(RES / fname, allow_pickle=True)
+        hists = [np.asarray(h, dtype=np.int64) for h in d["hists"]]
+        metas = [tuple(m) for m in d["metas"]]
+        specs = generate_experiment_specs(n_circ, n_in, families=fams, circuit_offset=off)
+        rows = analyze_counts(metas, hists, specs, cases=cases, shots_per_basis=shots)
+        for r in rows:
+            all_rows.append((fname, *r))
+
+    def fmt_group(sub_alt, sub_null):
+        def pct(sub, idx):
+            return 100.0 * sum(1 for r in sub if r[idx] <= 50) / len(sub)
+        return [(pct(sub_alt, idx), pct(sub_null, idx)) for idx in (5, 6, 7, 8, 9)]
+
+    groups = [
+        ("CX chain", "[0,1,2,3,4,5] (15)", "6 (18 / 6)",
+         [r for r in all_rows if r[1] == "chain" and r[4] > 0],
+         [r for r in all_rows if r[1] == "chain" and r[4] == 0]),
+        ("CZ ladder", "[0,1,2,3,4,5] (106)", "2 (6 / 2)",
+         [r for r in all_rows if r[0] == batches[0][0] and r[1] == "ladder" and r[4] > 0],
+         [r for r in all_rows if r[0] == batches[0][0] and r[1] == "ladder" and r[4] == 0]),
+        ("CZ ladder", "[3,2,4,16,1,5] (76)", "4 (12 / 4)",
+         [r for r in all_rows if r[0] == batches[2][0] and r[1] == "ladder" and r[4] > 0],
+         [r for r in all_rows if r[0] == batches[2][0] and r[1] == "ladder" and r[4] == 0]),
+        ("Pooled", "All 12 QPU runs", "12 (36 / 12)",
+         [r for r in all_rows if r[4] > 0],
+         [r for r in all_rows if r[4] == 0]),
+    ]
+
+    (RES / "tables").mkdir(parents=True, exist_ok=True)
+    tex_lines = [
+        r"\begin{tabular}{llrrrrrrr}\toprule",
+        r"Family & Layout (2q gates) & Circuits ($n_{\text{alt}}/n_{\text{null}}$) & $D_6$ (\%) & $D_{21}$ (\%) & $D_{63}$ (\%) & $H_{D,63}$ (\%) & $D_{63,\xi}$ (\%)\\ \midrule",
+    ]
+    print("\n=== Offline Table S21 Replay (ibm_fez) ===")
+    for fam, lay, cnt_str, sa, sn in groups:
+        vals = fmt_group(sa, sn)
+        cells = " & ".join(f"{a:.1f} ({n:.1f})" for a, n in vals)
+        lay_tex = lay if fam == "Pooled" else lay.replace("[", r"\texttt{[").replace("]", "]}")
+        if fam == "Pooled":
+            tex_lines.append(r"\addlinespace[3pt]")
+        tex_lines.append(f"{fam} & {lay_tex} & {cnt_str} & {cells}\\\\")
+        print(f"  {fam:10s} {lay:20s}: " + ", ".join(f"{k}={a:.1f}%({n:.1f}%)" for k, (a, n) in zip(("D6", "D21", "D63", "HD63", "D63_xi"), vals)))
+    tex_lines.append(r"\bottomrule\end{tabular}")
+    out_tex = RES / "tables" / "hardware_ibm.tex"
+    out_tex.write_text("\n".join(tex_lines) + "\n", encoding="utf8")
+    print(f"Wrote {out_tex}")
+
+
 def build_noisy_aer_backend(e_readout: float = 0.02, p2_dep: float = 0.005):
     nm = NoiseModel()
     ro = ReadoutError([[1 - e_readout, e_readout], [e_readout, 1 - e_readout]])
@@ -289,7 +348,7 @@ def build_noisy_aer_backend(e_readout: float = 0.02, p2_dep: float = 0.005):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("verify", "dryrun", "ibm"), default="verify")
+    parser.add_argument("--mode", choices=("verify", "dryrun", "ibm", "replay-npz"), default="verify")
     parser.add_argument("--n-circuits", type=int, default=4, help="Circuits per family (chain/ladder)")
     parser.add_argument("--circuit-offset", type=int, default=0, help="Starting circuit seed offset")
     parser.add_argument("--families", type=str, default="chain,ladder", help="Comma-separated families")
@@ -303,6 +362,10 @@ def main():
 
     if args.mode == "verify":
         verify_against_model()
+        return
+
+    if args.mode == "replay-npz":
+        replay_npz_table_s21()
         return
 
     cases = tuple(int(x) for x in args.cases.split(","))

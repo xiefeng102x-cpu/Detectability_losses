@@ -1,6 +1,6 @@
 # Separating readout and basis choice in finite-budget quantum circuit testing
 
-This archive contains the data, simulation code, paired statistical analyses, figure generators and numerical tables for the article and its supplement. All outcomes are simulated. This archive is self-contained for the reported statistical analyses. Simulation replay begins with the supplied circuit angles. It does not retrain the classifiers.
+This archive contains the data, simulation code, paired statistical analyses, figure generators, numerical tables, and proof-of-concept IBM Quantum hardware validation scripts/counts for the article and its supplement. The main 192-circuit benchmark and Section S10 extensions are simulated from the supplied circuit angles (`parameters/`); real-device proof-of-concept counts from `ibm_fez` (7,200 circuit executions) are archived separately under `results/qpu_ibm_fez_20261220_*`. This archive is self-contained for all reported statistical analyses and does not retrain the main 96 classifiers.
 
 ## Running the checks
 
@@ -19,8 +19,39 @@ python -B replay.py shots
 - results regenerates all CSV summaries, the 16 LaTeX table fragments and three vector figures. It uses the saved records and replaces corresponding files in results/. It takes a few minutes. Compare generated TeX and plots with the tables and figures in the separate LaTeX archive. Embedded font and PDF metadata may differ across environments.
 - operators reconstructs all matrices and checks the signal summaries on the 256-input diagnostic. The structural.py step of results independently checks all 5,443,200 invariant labels by propagating Pauli operators.
 - shots 2 runs the first chain and ladder. Omitting the number replays all 192 references. This CPU-intensive option can take considerably longer than results. MEASUREMENT_WORKERS sets the process count, six by default. Numerical libraries use one thread per process. Use standard Python without optimisation so that assertions remain active.
-- shots reconstructs the original paired input streams, the first 40 broad inputs, both pilot choices, warning flags, conditional confirmation counts and ranks. It verifies 86,400 choices, 190,080 confirmation records, the broad and random full-sample and suffix statistics and 63,360 fixed-schedule comparisons. The matched bitstrings in this simulation are conditional draws from the known Born distribution, generated with the same selected parity counts. No observed device records were used.
-- The auxiliary 17,200-continuation null diagnostic and the ring development sample enter the analysis as archived ranks and scores. Their summaries are checked separately. The measurement replay covers the evaluation design, not new training, development or hardware measurements.
+- shots reconstructs the original paired input streams, the first 40 broad inputs, both pilot choices, warning flags, conditional confirmation counts and ranks. It verifies 86,400 choices, 190,080 confirmation records, the broad and random full-sample and suffix statistics and 63,360 fixed-schedule comparisons. The matched bitstrings in this 192-circuit simulation replay are conditional draws from the known Born distribution, generated with the same selected parity counts.
+- The auxiliary 17,200-continuation null diagnostic and the ring development sample enter the analysis as archived ranks and scores. Their summaries are checked separately. Real-device counts from `ibm_fez` are archived separately and replayed offline with `qpu_ibm_validate.py --mode replay-npz` (see below).
+
+## Hardware validation and Table S21 (`ibm_fez`)
+
+Hardware validation uses `qpu_ibm_validate.py` with the pinned Qiskit packages in `requirements-qpu.txt` (`qiskit==2.3.1`, `qiskit-aer==0.17.2`, `qiskit-ibm-runtime==0.47.0`). Offline Table S21 reconstruction requires only `numpy` and `qiskit` (or works directly from the archived `.npz` counts without IBM credentials):
+
+~~~text
+python -m pip install -r requirements-qpu.txt
+python -B qpu_ibm_validate.py --mode verify
+python -B qpu_ibm_validate.py --mode replay-npz
+python -B qpu_ibm_validate.py --mode dryrun
+~~~
+
+- `--mode verify` checks exact statevector equivalence (`< 1e-11` max probability discrepancy) against `model.py` across all edges and fault cases.
+- `--mode replay-npz` offline-regenerates `results/tables/hardware_ibm.tex` (Table S21) from the three archived `ibm_fez` `.npz` files.
+- `--mode ibm` submits interleaved 300-circuit `SamplerV2` batches to IBM Quantum (`n_inputs=60`, `shots=150`, `cases=3,4,5`, locked layout & `seed_transpiler=42`, with `U0a vs U0b` null control):
+
+| Batch archive | Family & circuits | Layout (2q gates) | IBM Runtime `job_id`s (8 jobs each) |
+|---|---|---|---|
+| `qpu_ibm_fez_20261220_165549.npz` | CX chain `281700–281701`, CZ ladder `281900–281901` | `[0,1,2,3,4,5]` (15 / 106) | `dcjpfq4f4m3s73cf81i0`, `dcjpg14s3rfc73bbcujg`, `dcjpg9cf4m3s73cf82l0`, `dcjpgg1kg2os73eldac0`, `dcjpgncf4m3s73cf83mg`, `dcjpgv4f4m3s73cf8460`, `dcjph6hkg2os73eldbe0`, `dcjphe4f4m3s73cf84mg` |
+| `qpu_ibm_fez_20261220_170436.npz` | CX chain `281702–281705` | `[0,1,2,3,4,5]` (15) | `dcjpjtpkg2os73eldefg`, `dcjpka4s3rfc73bbd460`, `dcjpkmkf4m3s73cf8890`, `dcjpkt1kg2os73eldfdg`, `dcjpl3u3bgfs73dpfdvg`, `dcjplbcf4m3s73cf8980`, `dcjplhss3rfc73bbd5hg`, `dcjplo1kg2os73eldgd0` |
+| `qpu_ibm_fez_20261220_170952.npz` | CZ ladder `281900–281903` | `[3,2,4,16,1,5]` (76) | `dcjpmcss3rfc73bbd69g`, `dcjpmk63bgfs73dpffmg`, `dcjpmrcs3rfc73bbd70g`, `dcjpn2e3bgfs73dpfgf0`, `dcjpn8pkg2os73eldi7g`, `dcjpnfpkg2os73eldie0`, `dcjpnmss3rfc73bbd7t0`, `dcjpntcf4m3s73cf8c8g` |
+
+## Extended controls and scaling (Section S10)
+
+~~~text
+python -B controls.py
+python -B controls_summary.py
+python -B scaling_budget_depth.py
+python -B scaling_summary.py
+python -B mmd_and_s20_check.py
+~~~
 
 ## Data map
 
