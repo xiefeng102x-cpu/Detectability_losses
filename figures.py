@@ -166,13 +166,14 @@ for fam,col,mk in (('CX',blue,'o'),('CZ',red,'s')):
 axs[0,1].set(xlabel='Readout bit-flip rate e (%)',ylabel='Gain (percentage points)')
 
 fd=get('fault_depth_summary')
-fd_sub=fd[fd.stratum.isin(['Layer 1','Layer 2','Layer 3','Layer 4','r_max >= 3'])]
-for fam,col,dx in (('CX',blue,-0.15),('CZ',red,0.15)):
- s=fd_sub[fd_sub.family==fam]
+for fam,col,dx in (('CX',blue,-0.17),('CZ',red,0.17)):
+ st_list=['Layer 1','Layer 2','Layer 3' if fam=='CX' else 'Layer 4','r_max >= 3']
+ s=fd[fd.family==fam].set_index('stratum').loc[st_list]
  x=np.arange(len(s))+dx;y=s.D63_D21.to_numpy()
  yerr=[y-s.lo.to_numpy(),s.hi.to_numpy()-y]
- axs[1,0].errorbar(x,y,yerr=yerr,fmt='o' if fam=='CX' else 's',color=col,ms=4,capsize=2.5,lw=1.2,label=fam)
-axs[1,0].set(xticks=range(4),xticklabels=['L1','L2','L3/F','r>=3'],ylabel='Gain (percentage points)',xlabel='Fault layer / high-rank stratum')
+ axs[1,0].bar(x,y,width=0.28,color=col,alpha=0.28,edgecolor=col,lw=0.8)
+ axs[1,0].errorbar(x,y,yerr=yerr,fmt='none',ecolor=col,capsize=2.5,lw=1.2,label=fam)
+axs[1,0].set(xticks=range(4),xticklabels=['Layer 1','Layer 2','Final','r >= 3'],ylabel='Higher-order gain (pp)',xlabel='Fault injection stratum')
 
 qs=get('qubit_scaling_summary')
 for fam,col,ls in (('CX',blue,'-'),('CZ',red,'--')):

@@ -36,9 +36,10 @@ for fam, tag in (('chain', 'CX'), ('ladder', 'CZ')):
         cuts = {}
         for c in nulls:
             arr = np.sort(np.array(nulls[c]))
-            goal = int(len(arr) * 0.05)
-            q_cut = int(arr[max(0, goal - 1)])
-            gamma = (goal - int((arr < q_cut).sum())) / float((arr == q_cut).sum())
+            goal = len(arr) * 0.05
+            k_idx = max(0, int(np.ceil(goal)) - 1)
+            q_cut = int(arr[k_idx])
+            gamma = (goal - float((arr < q_cut).sum())) / float((arr == q_cut).sum())
             cuts[c] = (q_cut, gamma)
         # Compute empirically matched power per circuit
         circ_pow = []
