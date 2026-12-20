@@ -134,3 +134,51 @@ b.annotate(f'{v:.1f}%  (+1 point)',(v,1),(40,-3.0),fontsize=7.85,ha='left',color
 b.set(xlim=(0,111),ylim=(-11,15),xticks=[0,20,40,60,80,100],yticks=[-10,-5,0,5,10,15],xlabel='Weak offset among changes (%)')
 b.text(0,1.086,'Pilot minus Dual (percentage points)',transform=b.transAxes,fontsize=7.7,color=muted)
 save(f,'mixture')
+
+# Figure 4: Resource, noise, fault-depth and register-size boundaries
+def _parse_ci(s):
+ v,rest=s.split(' ',1);lo,hi=rest.strip('[]').split(', ')
+ return float(v),float(lo),float(hi)
+
+fig4,axs=plt.subplots(2,2,figsize=(7.2,5.0))
+plt.subplots_adjust(left=.09,right=.97,top=.91,bottom=.10,wspace=.28,hspace=.36)
+for ax,lbl in zip(axs.ravel(),('a  Preparation budget','b  Readout bit-flip noise','c  Propagated fault rank','d  Register width q')):
+ ax.set_title(lbl,loc='left',fontsize=8.8,weight='bold',pad=7)
+ ax.grid(axis='y',color=grid,lw=.55);ax.set_axisbelow(True)
+
+bs=get('budget_sweep_summary')
+for fam,col,mk in (('CX',blue,'o'),('CZ',red,'s')):
+ s=bs[bs.family==fam]
+ x=s.budget.to_numpy()/1000.0;y=s.D63_D21.to_numpy()
+ axs[0,0].fill_between(x,s.lo.to_numpy(),s.hi.to_numpy(),color=col,alpha=.15,lw=0)
+ axs[0,0].plot(x,y,marker=mk,color=col,lw=1.4,ms=4,label=fam)
+axs[0,0].set(xlabel='Total Dual preparations (thousands)',ylabel='Gain (percentage points)')
+axs[0,0].legend(fontsize=7.5)
+
+ns=get('control_noise_summary')
+for fam,col,mk in (('CX',blue,'o'),('CZ',red,'s')):
+ s=ns[ns.family==fam]
+ x=s.e.to_numpy(float)*100.0
+ pts=[_parse_ci(v) for v in s.D63_D21]
+ y=np.array([p[0] for p in pts]);lo=np.array([p[1] for p in pts]);hi=np.array([p[2] for p in pts])
+ axs[0,1].fill_between(x,lo,hi,color=col,alpha=.15,lw=0)
+ axs[0,1].plot(x,y,marker=mk,color=col,lw=1.4,ms=4,label=fam)
+axs[0,1].set(xlabel='Readout bit-flip rate e (%)',ylabel='Gain (percentage points)')
+
+fd=get('fault_depth_summary')
+fd_sub=fd[fd.stratum.isin(['Layer 1','Layer 2','Layer 3','Layer 4','r_max >= 3'])]
+for fam,col,dx in (('CX',blue,-0.15),('CZ',red,0.15)):
+ s=fd_sub[fd_sub.family==fam]
+ x=np.arange(len(s))+dx;y=s.D63_D21.to_numpy()
+ yerr=[y-s.lo.to_numpy(),s.hi.to_numpy()-y]
+ axs[1,0].errorbar(x,y,yerr=yerr,fmt='o' if fam=='CX' else 's',color=col,ms=4,capsize=2.5,lw=1.2,label=fam)
+axs[1,0].set(xticks=range(4),xticklabels=['L1','L2','L3/F','r>=3'],ylabel='Gain (percentage points)',xlabel='Fault layer / high-rank stratum')
+
+qs=get('qubit_scaling_summary')
+for fam,col,ls in (('CX',blue,'-'),('CZ',red,'--')):
+ s=qs[qs.family==fam];x=s.q.to_numpy()
+ axs[1,1].plot(x,s.Dall_Dw12.to_numpy(),marker='o',color=col,ls=ls,lw=1.3,ms=4,label=f'{fam} D_all')
+ axs[1,1].plot(x,s.HD_Dw12.to_numpy(),marker='^',color=col,ls=':',lw=1.3,ms=4,label=f'{fam} H_D')
+axs[1,1].set(xticks=[4,6,8,10],xlabel='Number of qubits q',ylabel='Gain (percentage points)')
+axs[1,1].legend(fontsize=6.8,ncol=2)
+save(fig4,'boundaries')

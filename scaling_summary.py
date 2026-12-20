@@ -129,3 +129,41 @@ with (RES / 'qubit_scaling_summary.csv').open('w', newline='') as fp:
     w = csv.writer(fp)
     w.writerow(['family', 'q', 'parities', 'occ_words', 'Dw1', 'Dw12', 'Dall', 'HD', 'Dall_null', 'HD_null', 'Dall_Dw12', 'lo', 'hi', 'HD_Dw12', 'hlo', 'hhi', 'ms_all', 'ms_hist'])
     w.writerows(s_out)
+
+# Write LaTeX table fragments for Tables S18, S19, S20
+tab_dir = RES / 'tables'
+tab_dir.mkdir(parents=True, exist_ok=True)
+def fmt_p(v, lo, hi):
+    return f'${float(v):+.2f}\\;[{float(lo):+.2f},{float(hi):+.2f}]$'
+
+t18 = [r'\begin{tabular}{lrrrrrrr}\toprule', r'Family & Budget $B$ & $D_6$ (\%) & $D_{21}$ (\%) & $D_{63}$ (\%) & $H_{D,63}$ (\%) & $D_{63}-D_{21}$ (points) & $H_{D,63}-D_{63}$ (points)\\ \midrule']
+for i, r in enumerate(b_out):
+    if i == 4:
+        t18.append(r'\addlinespace[3pt]')
+    t18.append(f'{r[0]} & {int(r[1]):,} & {r[2]} & {r[3]} & {r[4]} ({r[8]}) & {r[5]} ({r[9]}) & {fmt_p(r[10], r[11], r[12])} & {fmt_p(r[13], r[14], r[15])}\\\\')
+t18.append(r'\bottomrule\end{tabular}')
+(tab_dir / 'budget_sweep.tex').write_text('\n'.join(t18), encoding='utf8')
+
+layer_labels = {
+    ('CX', 'Layer 1'): 'Layer 1 (earliest)', ('CX', 'Layer 2'): 'Layer 2 (middle)',
+    ('CX', 'Layer 3'): 'Layer 3 (final)', ('CX', 'r_max >= 3'): r'High-rank ($r_{\max}\ge 3$ only)',
+    ('CZ', 'Layer 1'): 'Layer 1 (earliest)', ('CZ', 'Layer 2'): 'Layer 2 (middle)',
+    ('CZ', 'Layer 3'): 'Layer 3 (middle)', ('CZ', 'Layer 4'): 'Layer 4 (final)',
+    ('CZ', 'r_max >= 3'): r'High-rank ($r_{\max}\ge 3$ only)',
+}
+t19 = [r'\begin{tabular}{llrrrrrr}\toprule', r'Family & Fault layer / Stratum & $r_{\max}\ge 3$ (\%) & $D_6$ (\%) & $D_{21}$ (\%) & $D_{63}$ (\%) & $H_{D,63}$ (\%) & $D_{63}-D_{21}$ (points)\\ \midrule']
+for i, r in enumerate(d_out):
+    if i > 0 and r[0] != d_out[i - 1][0]:
+        t19.append(r'\addlinespace[3pt]')
+    d63_s = f'{r[6]} ({r[8]})' if r[8] != '--' else r[6]
+    t19.append(f'{r[0]} & {layer_labels[(r[0], r[1])]} & {r[2]} & {r[4]} & {r[5]} & {d63_s} & {r[7]} & {fmt_p(r[9], r[10], r[11])}\\\\')
+t19.append(r'\bottomrule\end{tabular}')
+(tab_dir / 'fault_depth.tex').write_text('\n'.join(t19), encoding='utf8')
+
+t20 = [r'\begin{tabular}{lrrrrrrrr}\toprule', r'Family & $q$ & Occ.\ words & $D_{w=1}$ (\%) & $D_{w\le 2}$ (\%) & $D_{\mathrm{all}}$ (\%) & $H_D$ (\%) & $D_{\mathrm{all}}-D_{w\le 2}$ (points) & $H_D-D_{w\le 2}$ (points)\\ \midrule']
+for i, r in enumerate(s_out):
+    if i == 4:
+        t20.append(r'\addlinespace[3pt]')
+    t20.append(f'{r[0]} & {r[1]} & {r[3]} / {1 << int(r[1])} & {r[4]} & {r[5]} & {r[6]} ({r[8]}) & {r[7]} ({r[9]}) & {fmt_p(r[10], r[11], r[12])} & {fmt_p(r[13], r[14], r[15])}\\\\')
+t20.append(r'\bottomrule\end{tabular}')
+(tab_dir / 'qubit_scaling.tex').write_text('\n'.join(t20), encoding='utf8')

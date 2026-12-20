@@ -145,3 +145,59 @@ with (res_dir / 'control_noise_summary.csv').open('w', newline='') as fp:
     w = csv.writer(fp)
     w.writerow(['family', 'e', *[f'{c}_alt' for c in n_cols], *[f'{c}_null' for c in n_cols], 'D63_D21', 'HD63_D63', 'E63_E21', 'EH63_E63'])
     w.writerows(summary_csv)
+
+# Write LaTeX table fragments for Tables S16 and S17
+tab_dir = res_dir / 'tables'
+tab_dir.mkdir(parents=True, exist_ok=True)
+cx_am, _ = alt_sum['CX']; cx_nm, _ = null_sum['CX']
+cz_am, _ = alt_sum['CZ']; cz_nm, _ = null_sum['CZ']
+base_specs = [
+    ('$F$ (directional selected parity, $m=20$)', 'F'),
+    ('$J_1$ (quadratic selected parity, $m=20$)', 'J1'),
+    ('$J_6$ (weight-1 marginals, $m=20$)', 'J6'),
+    ('$J_{21}$ (weights 1--2, $m=20$)', 'J21'),
+    ('$J_{63}$ (all 63 parities, $m=20$)', 'J63'),
+    ('$H_{63}$ (unweighted histogram, rule $J$)', 'JH63'),
+    ('$E_{63}$ (all 63 parities, rule $E$, $m=20$)', 'E63'),
+    ('$H_{E,63}$ (unweighted histogram, rule $E$)', 'EH63'),
+    None,
+    ('$D_6$ (Dual weight-1 marginals)', 'D6'),
+    ('$D_{21}$ (Dual weights 1--2)', 'D21'),
+    ('$D_{63}$ (Dual all 126 parities)', 'D63'),
+    ('$H_{D,63}$ (Dual unweighted histogram)', 'HD63'),
+    (r'$D_{63,\xi}$ ($\operatorname{sign}(\bar x_i)$-stratified Dual)', 'D63_xi'),
+    (r'$H_{D,63,\xi}$ ($\operatorname{sign}(\bar x_i)$-stratified Dual hist.)', 'HD63_xi'),
+    None,
+    (r'$\mathrm{Dual}_{ZX}$ (\texttt{ZZZZZZ}+\texttt{XXXXXX})', 'ZX_D63'),
+    (r'$\mathrm{MUB}_3$ (\texttt{ZZZZZZ}+\texttt{XXXXXX}+\texttt{YYYYYY})', 'M3_D63'),
+    (r'$H_{\mathrm{MUB}_3}$ ($\mathrm{MUB}_3$ unweighted hist.)', 'M3_H63'),
+    (r'$\mathrm{MUB}_{3,\xi}$ ($\operatorname{sign}(\bar x_i)$-stratified $\mathrm{MUB}_3$)', 'M3_D63_xi'),
+]
+t16 = [r'\begin{tabular}{lrrrr}\toprule', r'Method / Baseline & CX Power (\%) & CX Null (\%) & CZ Power (\%) & CZ Null (\%)\\ \midrule']
+for item in base_specs:
+    if item is None:
+        t16.append(r'\addlinespace[3pt]')
+    else:
+        lbl, col = item
+        i = idx[col]
+        t16.append(f'{lbl} & {cx_am[i]:.2f} & {cx_nm[i]:.2f} & {cz_am[i]:.2f} & {cz_nm[i]:.2f}\\\\')
+t16.append(r'\bottomrule\end{tabular}')
+(tab_dir / 'controls_baselines.tex').write_text('\n'.join(t16), encoding='utf8')
+
+def fmt_ci(s):
+    v, rest = s.split(' ', 1)
+    lo, hi = rest.strip('[]').split(', ')
+    return f'${float(v):+.2f}\\;[{float(lo):+.2f},{float(hi):+.2f}]$'
+
+t17 = [r'\begin{tabular}{llrrrrrr}\toprule', r'Family & $e$ & $D_{21}$ (\%) & $D_{63}$ (\%) & $H_{D,63}$ (\%) & $D_{63}-D_{21}$ (points) & $E_{63}$ (\%) & $E_{63}-E_{21}$ (points)\\ \midrule']
+for i, row in enumerate(summary_csv):
+    if i == 4:
+        t17.append(r'\addlinespace[3pt]')
+    tag, ev = row[0], float(row[1])
+    d21 = f'{row[2]} ({row[10]})'
+    d63 = f'{row[3]} ({row[11]})'
+    hd = f'{row[4]} ({row[12]})'
+    e63 = f'{row[8]} ({row[16]})'
+    t17.append(f'{tag} & {ev:.2f} & {d21} & {d63} & {hd} & {fmt_ci(row[18])} & {e63} & {fmt_ci(row[20])}\\\\')
+t17.append(r'\bottomrule\end{tabular}')
+(tab_dir / 'controls_noise.tex').write_text('\n'.join(t17), encoding='utf8')

@@ -1,0 +1,23 @@
+\begin{tabular}{lrrrr}\toprule
+Method / Baseline & CX Power (\%) & CX Null (\%) & CZ Power (\%) & CZ Null (\%)\\ \midrule
+$F$ (directional selected parity, $m=20$) & 51.96 & 4.67 & 53.97 & 4.97\\
+$J_1$ (quadratic selected parity, $m=20$) & 52.04 & 4.46 & 53.78 & 5.06\\
+$J_6$ (weight-1 marginals, $m=20$) & 62.01 & 4.69 & 60.91 & 4.97\\
+$J_{21}$ (weights 1--2, $m=20$) & 84.51 & 4.98 & 83.71 & 5.04\\
+$J_{63}$ (all 63 parities, $m=20$) & 91.88 & 4.88 & 91.17 & 5.12\\
+$H_{63}$ (unweighted histogram, rule $J$) & 92.11 & 4.92 & 91.28 & 5.27\\
+$E_{63}$ (all 63 parities, rule $E$, $m=20$) & 93.83 & 5.06 & 91.07 & 5.00\\
+$H_{E,63}$ (unweighted histogram, rule $E$) & 94.10 & 5.15 & 91.20 & 5.15\\
+\addlinespace[3pt]
+$D_6$ (Dual weight-1 marginals) & 64.59 & 5.17 & 67.78 & 5.16\\
+$D_{21}$ (Dual weights 1--2) & 85.90 & 5.19 & 88.90 & 5.24\\
+$D_{63}$ (Dual all 126 parities) & 93.29 & 5.42 & 97.66 & 4.88\\
+$H_{D,63}$ (Dual unweighted histogram) & 93.87 & 5.23 & 97.86 & 4.81\\
+$D_{63,\xi}$ ($\operatorname{sign}(\bar x_i)$-stratified Dual) & 94.38 & 5.15 & 98.72 & 4.63\\
+$H_{D,63,\xi}$ ($\operatorname{sign}(\bar x_i)$-stratified Dual hist.) & 95.07 & 5.06 & 98.91 & 4.67\\
+\addlinespace[3pt]
+$\mathrm{Dual}_{ZX}$ (\texttt{ZZZZZZ}+\texttt{XXXXXX}) & 92.00 & 5.17 & 95.57 & 5.01\\
+$\mathrm{MUB}_3$ (\texttt{ZZZZZZ}+\texttt{XXXXXX}+\texttt{YYYYYY}) & 94.02 & 4.58 & 97.66 & 4.88\\
+$H_{\mathrm{MUB}_3}$ ($\mathrm{MUB}_3$ unweighted hist.) & 94.46 & 4.73 & 98.03 & 5.00\\
+$\mathrm{MUB}_{3,\xi}$ ($\operatorname{sign}(\bar x_i)$-stratified $\mathrm{MUB}_3$) & 94.87 & 4.54 & 99.18 & 4.72\\
+\bottomrule\end{tabular}
