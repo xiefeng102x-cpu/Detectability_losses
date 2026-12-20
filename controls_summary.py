@@ -53,8 +53,8 @@ b_cols = [
     'D6', 'D21', 'D63', 'HD63', 'D21_xi', 'D63_xi', 'HD63_xi',
     'ZX_D21', 'ZX_D63', 'ZX_H63', 'ZX_D63_xi',
     'M3_D21', 'M3_D63', 'M3_H63', 'M3_D63_xi',
-    'J1', 'J6', 'J21', 'J63', 'JH63',
-    'E1', 'E6', 'E21', 'E63', 'EH63'
+    'F', 'J1', 'J6', 'J21', 'J63', 'JH63',
+    'EF', 'E1', 'E6', 'E21', 'E63', 'EH63'
 ]
 idx = {c: i for i, c in enumerate(b_cols)}
 
@@ -74,7 +74,9 @@ pairs = [
     ('M3_D63 - D63', idx['M3_D63'], idx['D63']),
     ('E63 - ZX_D63', idx['E63'], idx['ZX_D63']),
     ('E63 - M3_D63', idx['E63'], idx['M3_D63']),
+    ('J1 - F', idx['J1'], idx['F']),
     ('J6 - J1', idx['J6'], idx['J1']),
+    ('J63 - J6', idx['J63'], idx['J6']),
     ('J21 - J6', idx['J21'], idx['J6']),
     ('J63 - J21', idx['J63'], idx['J21']),
     ('E6 - E1', idx['E6'], idx['E1']),

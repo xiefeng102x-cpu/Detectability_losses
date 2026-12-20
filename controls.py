@@ -32,7 +32,8 @@ CMAT = {e: confusion_matrix(e) for e in (0.0, 0.01, 0.03, 0.05)}
 
 def input_signs(key, b, n):
     g = M.rng(key, b, 1)
-    return (g.choice([-.65, .65], size=n) > 0)
+    x = g.normal(g.choice([-.65, .65], size=(n, 1)), .35, (n, 6))
+    return (x.mean(axis=1) > 0)
 
 def calc(x, N, sig):
     v = sig @ x
@@ -55,8 +56,12 @@ def hist_rank_strat(rd, sig, pos_mask):
 def index(name, s, fields):
     return {(v['id'], *(int(v[k]) for k in fields)): v for v in M.load(d / name / f'{s}.csv')}
 
-def run_job(job):
-    f, s = job
+def run_job(job_arg):
+    if len(job_arg) == 3:
+        f, s, baselines_only = job_arg
+    else:
+        f, s = job_arg
+        baselines_only = False
     P = index('paths', s, ['m', 'draw'])
     out_rows = []
     noise_rows = []
@@ -192,14 +197,15 @@ def run_job(job):
                     rd_j = bb - aa
                     zz = rd_j @ M.wal
                     dot = S20 @ zz
-                    j1 = M.rank(dot[:, ix] * sgn)
+                    f1 = M.rank(dot[:, ix] * sgn)
                     dot2 = dot * dot
                     dot2 /= np.sum(zz * zz, axis=0) + 100 * 99 * 0.09
+                    j1 = M.rank(dot2[:, ix])
                     j6 = M.rank(dot2[:, :6].sum(1))
                     j21 = M.rank(dot2[:, :21].sum(1))
                     j63 = M.rank(dot2.sum(1))
                     h63 = M.rank(((S20 @ rd_j)**2).sum(1))
-                    res_j[mode] = (j1, j6, j21, j63, h63)
+                    res_j[mode] = (f1, j1, j6, j21, j63, h63)
 
                 out_rows.append([
                     f, s, edge, c, rep, h,
@@ -208,6 +214,9 @@ def run_job(job):
                     M3_D21, M3_D63, M3_H63, M3_D63_xi,
                     *res_j['first'], *res_j['energy']
                 ])
+
+                if baselines_only:
+                    continue
 
                 # 2. Readout noise sweep e in {0.0, 0.01, 0.03, 0.05}
                 for e in (0.0, 0.01, 0.03, 0.05):
@@ -254,8 +263,10 @@ def run_job(job):
 
 if __name__ == '__main__':
     t0 = time.time()
-    n_jobs = int(sys.argv[1]) if len(sys.argv) > 1 else len(M.jobs)
-    jobs = M.jobs[:n_jobs]
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    baselines_only = '--baselines-only' in sys.argv[1:]
+    n_jobs = int(args[0]) if args else len(M.jobs)
+    jobs = [(f, s, baselines_only) for f, s in M.jobs[:n_jobs]]
     all_out, all_noise = [], []
     with ProcessPoolExecutor() as ex:
         for o, n in ex.map(run_job, jobs):
@@ -269,15 +280,16 @@ if __name__ == '__main__':
             'D6', 'D21', 'D63', 'HD63', 'D21_xi', 'D63_xi', 'HD63_xi', 'within_l2_rank',
             'ZX_D21', 'ZX_D63', 'ZX_H63', 'ZX_D63_xi',
             'M3_D21', 'M3_D63', 'M3_H63', 'M3_D63_xi',
-            'J1', 'J6', 'J21', 'J63', 'JH63',
-            'E1', 'E6', 'E21', 'E63', 'EH63'
+            'F', 'J1', 'J6', 'J21', 'J63', 'JH63',
+            'EF', 'E1', 'E6', 'E21', 'E63', 'EH63'
         ])
         w.writerows(all_out)
-    with (out_dir / 'control_noise.csv').open('w', newline='') as fp:
-        w = csv.writer(fp)
-        w.writerow([
-            'family', 'seed', 'edge', 'case', 'rep', 'draw', 'e',
-            'D21', 'D63', 'HD63', 'E1', 'E6', 'E21', 'E63', 'EH63'
-        ])
-        w.writerows(all_noise)
+    if not baselines_only:
+        with (out_dir / 'control_noise.csv').open('w', newline='') as fp:
+            w = csv.writer(fp)
+            w.writerow([
+                'family', 'seed', 'edge', 'case', 'rep', 'draw', 'e',
+                'D21', 'D63', 'HD63', 'E1', 'E6', 'E21', 'E63', 'EH63'
+            ])
+            w.writerows(all_noise)
     print(f'Done {n_jobs} jobs in {time.time() - t0:.2f}s: {len(all_out)} baseline rows, {len(all_noise)} noise rows')
