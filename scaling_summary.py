@@ -140,7 +140,7 @@ t18 = [r'\begin{tabular}{lrrrrrrr}\toprule', r'Family & Budget $B$ & $D_6$ (\%) 
 for i, r in enumerate(b_out):
     if i == 4:
         t18.append(r'\addlinespace[3pt]')
-    t18.append(f'{r[0]} & {int(r[1]):,} & {r[2]} & {r[3]} & {r[4]} ({r[8]}) & {r[5]} ({r[9]}) & {fmt_p(r[10], r[11], r[12])} & {fmt_p(r[13], r[14], r[15])}\\\\')
+    t18.append(f'{r[0]} & {int(r[1]):,} & {r[2]} ({r[6]}) & {r[3]} ({r[7]}) & {r[4]} ({r[8]}) & {r[5]} ({r[9]}) & {fmt_p(r[10], r[11], r[12])} & {fmt_p(r[13], r[14], r[15])}\\\\')
 t18.append(r'\bottomrule\end{tabular}')
 (tab_dir / 'budget_sweep.tex').write_text('\n'.join(t18), encoding='utf8')
 
